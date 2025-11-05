@@ -9,6 +9,7 @@ import '../widgets/scanning_dialog.dart';
 import 'budget_screen.dart';
 import 'summary_screen.dart';
 import 'review_expense_screen.dart';
+import 'front_screen.dart';
 
 /// Dashboard screen - main screen after login
 class DashboardScreen extends StatelessWidget {
@@ -37,8 +38,35 @@ class DashboardScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Settings',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Settings coming soon!')),
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Settings'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.logout),
+                        title: const Text('Logout'),
+                        onTap: () async {
+                          await state.logout();
+                          if (context.mounted) {
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const FrontScreen()),
+                              (_) => false,
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
               );
             },
             icon: const Icon(Icons.settings_outlined),

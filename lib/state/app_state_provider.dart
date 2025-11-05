@@ -21,6 +21,13 @@ class _AppStateProviderState extends State<AppStateProvider> {
   final AppState _state = AppState();
 
   @override
+  void initState() {
+    super.initState();
+    // Initialize app state (load saved data)
+    _state.initialize();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return _InheritedAppState(state: _state, child: widget.child);
   }

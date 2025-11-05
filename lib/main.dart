@@ -5,7 +5,8 @@ import 'constants/app_colors.dart';
 
 /// SCAN-IT! - AI-powered expense tracking application
 /// Main entry point for the application
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const AppStateProvider(child: ScanItApp()));
 }
 

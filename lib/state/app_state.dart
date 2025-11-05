@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import '../models/expense.dart';
+import '../services/storage_service.dart';
 
 /// Application state management using ChangeNotifier
 /// Manages expenses, budgets, and authentication state
 class AppState extends ChangeNotifier {
   bool _isLoggedIn = false;
+  bool _isInitialized = false;
   final List<Expense> _expenses = <Expense>[];
-  final Map<String, double> _categoryBudgets = <String, double>{
+  Map<String, double> _categoryBudgets = <String, double>{
     'Dining': 100.0,
     'Groceries': 200.0,
     'Transportation': 120.0,
@@ -15,31 +17,67 @@ class AppState extends ChangeNotifier {
   };
 
   bool get isLoggedIn => _isLoggedIn;
+  bool get isInitialized => _isInitialized;
   List<Expense> get expenses => List.unmodifiable(_expenses);
   Map<String, double> get categoryBudgets => Map.unmodifiable(_categoryBudgets);
 
-  void login() {
+  /// Initialize app state by loading saved data
+  Future<void> initialize() async {
+    if (_isInitialized) return;
+    
+    // Load expenses
+    _expenses.clear();
+    _expenses.addAll(await StorageService.loadExpenses());
+    
+    // Load budgets
+    _categoryBudgets = await StorageService.loadBudgets();
+    
+    // Load login state
+    _isLoggedIn = await StorageService.loadLoginState();
+    
+    _isInitialized = true;
+    notifyListeners();
+  }
+
+  Future<void> login({String? userEmail}) async {
     _isLoggedIn = true;
+    await StorageService.saveLoginState(true, userEmail: userEmail);
     notifyListeners();
   }
 
-  void logout() {
+  Future<void> logout() async {
     _isLoggedIn = false;
+    await StorageService.saveLoginState(false);
     notifyListeners();
   }
 
-  void addExpense(Expense expense) {
+  Future<void> addExpense(Expense expense) async {
     _expenses.insert(0, expense);
+    await StorageService.saveExpenses(_expenses);
     notifyListeners();
   }
 
-  void deleteExpense(String expenseId) {
+  Future<void> deleteExpense(String expenseId) async {
     _expenses.removeWhere((e) => e.id == expenseId);
+    await StorageService.saveExpenses(_expenses);
     notifyListeners();
   }
 
-  void setBudget(String category, double value) {
+  Future<void> setBudget(String category, double value) async {
     _categoryBudgets[category] = value;
+    await StorageService.saveBudgets(_categoryBudgets);
+    notifyListeners();
+  }
+
+  Future<void> setTotalBudget(double totalBudget) async {
+    final currentTotal = _categoryBudgets.values.fold(0.0, (s, v) => s + v);
+    if (currentTotal == 0) return;
+    
+    final ratio = totalBudget / currentTotal;
+    _categoryBudgets = _categoryBudgets.map((key, value) => 
+      MapEntry(key, value * ratio)
+    );
+    await StorageService.saveBudgets(_categoryBudgets);
     notifyListeners();
   }
 

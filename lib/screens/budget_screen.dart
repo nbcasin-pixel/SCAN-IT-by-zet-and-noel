@@ -154,7 +154,7 @@ class BudgetScreen extends StatelessWidget {
                   color: categoryColors[entry.key] ?? Colors.grey,
                   overBudget: overBudget,
                   expenses: categoryExpenses,
-                  onBudgetChanged: (newBudget) => state.setBudget(entry.key, newBudget),
+                  onBudgetChanged: (newBudget) async => await state.setBudget(entry.key, newBudget),
                   onAddExpense: () => _showAddExpenseDialog(context, entry.key),
                   onViewExpenses: () => _showExpensesListDialog(context, entry.key, categoryExpenses, categoryColors[entry.key] ?? Colors.grey),
                 ),
@@ -205,17 +205,16 @@ class BudgetScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               final newTotal = double.tryParse(totalController.text);
               if (newTotal != null && newTotal > 0) {
-                final perCategory = newTotal / entries.length;
-                for (var entry in entries) {
-                  state.setBudget(entry.key, perCategory);
+                await state.setTotalBudget(newTotal);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Budget set to ₱${newTotal.toStringAsFixed(2)}')),
+                  );
                 }
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Budget set to ₱${newTotal.toStringAsFixed(2)}')),
-                );
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Please enter a valid amount')),
@@ -282,21 +281,23 @@ class BudgetScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               final amount = double.tryParse(amountController.text);
               if (amount != null && amount > 0) {
                 final state = AppStateProvider.of(context);
-                state.addExpense(Expense(
+                await state.addExpense(Expense(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   vendor: vendorController.text.trim().isEmpty ? 'Manual Entry' : vendorController.text.trim(),
                   amount: amount,
                   date: selectedDate,
                   category: category,
                 ));
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Expense added successfully')),
-                );
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Expense added successfully')),
+                  );
+                }
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Please enter a valid amount')),
@@ -397,14 +398,16 @@ class BudgetScreen extends StatelessWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () {
+            onPressed: () async {
               final state = AppStateProvider.of(context);
-              state.deleteExpense(expense.id);
-              Navigator.pop(context);
-              if (Navigator.canPop(context)) Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Expense deleted')),
-              );
+              await state.deleteExpense(expense.id);
+              if (context.mounted) {
+                Navigator.pop(context);
+                if (Navigator.canPop(context)) Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Expense deleted')),
+                );
+              }
             },
             child: const Text('Delete'),
           ),
@@ -424,7 +427,7 @@ class _BudgetCategoryCard extends StatefulWidget {
   final Color color;
   final bool overBudget;
   final List<Expense> expenses;
-  final Function(double) onBudgetChanged;
+  final Future<void> Function(double) onBudgetChanged;
   final VoidCallback onAddExpense;
   final VoidCallback onViewExpenses;
 
@@ -535,10 +538,10 @@ class _BudgetCategoryCardState extends State<_BudgetCategoryCard> {
                 filled: true,
                 fillColor: const Color(0xFFF5F5F5),
               ),
-              onSubmitted: (text) {
+              onSubmitted: (text) async {
                 final v = double.tryParse(text);
                 if (v != null && v >= 0) {
-                  widget.onBudgetChanged(v);
+                  await widget.onBudgetChanged(v);
                   setState(() => _isEditing = false);
                 }
               },

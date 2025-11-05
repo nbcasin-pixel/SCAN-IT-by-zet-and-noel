@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import '../state/app_state_provider.dart';
 import '../widgets/logo_widgets.dart';
 import 'login_screen.dart';
+import 'dashboard_screen.dart';
 
 /// Front/Welcome screen
 class FrontScreen extends StatelessWidget {
@@ -9,6 +11,17 @@ class FrontScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppStateProvider.of(context);
+    
+    // Check if user is already logged in
+    if (state.isLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        );
+      });
+    }
+    
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

@@ -149,7 +149,7 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
             width: double.infinity,
             height: 52,
             child: FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 final double? amt = double.tryParse(_amount.text);
                 if (amt == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -157,17 +157,19 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                   );
                   return;
                 }
-                state.addExpense(Expense(
+                await state.addExpense(Expense(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   vendor: _vendor.text.trim().isEmpty ? 'Unknown Vendor' : _vendor.text.trim(),
                   amount: amt,
                   date: _date,
                   category: _category,
                 ));
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Expense saved')),
-                );
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Expense saved')),
+                  );
+                }
               },
               child: const Text('Save'),
             ),
