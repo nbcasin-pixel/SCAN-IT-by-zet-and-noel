@@ -1,0 +1,7 @@
+/// API Keys configuration
+/// Note: In production, use environment variables or secure storage
+/// 
+/// IMPORTANT: Add your Gemini API key below:
+/// Get your API key from: https://makersuite.google.com/app/apikey
+const String geminiApiKey = 'YOUR_GEMINI_API_KEY_HERE';
+
