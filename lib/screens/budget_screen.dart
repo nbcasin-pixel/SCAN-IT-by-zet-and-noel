@@ -4,6 +4,8 @@ import '../state/app_state_provider.dart';
 import '../state/app_state.dart';
 import '../models/expense.dart';
 import '../utils/date_formatter.dart';
+import '../services/budget_insights_service.dart';
+import '../widgets/budget_alert_widget.dart';
 
 /// Budget management screen with category budgets and expense tracking
 class BudgetScreen extends StatelessWidget {
@@ -128,6 +130,9 @@ class BudgetScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
+            // Budget Alerts Section
+            _BudgetAlertsSection(state: state),
+            const SizedBox(height: 24),
             const Text(
               'Categories',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.black87),
@@ -662,6 +667,48 @@ class _BudgetCategoryCardState extends State<_BudgetCategoryCard> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Budget Alerts Section Widget
+class _BudgetAlertsSection extends StatelessWidget {
+  final AppState state;
+
+  const _BudgetAlertsSection({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    // Calculate spent amounts per category
+    final spentByCategory = <String, double>{};
+    for (var category in state.categoryBudgets.keys) {
+      spentByCategory[category] = state.spentInCategory(category);
+    }
+
+    // Get alerts
+    final alerts = BudgetInsightsService.getBudgetAlerts(
+      state.categoryBudgets,
+      spentByCategory,
+    );
+
+    if (alerts.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          '⚠️ Budget Alerts',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.black,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...alerts.map((alert) => BudgetAlertWidget(alert: alert)),
+      ],
     );
   }
 }

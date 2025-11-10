@@ -7,6 +7,7 @@ import '../widgets/logo_widgets.dart';
 import '../services/storage_service.dart';
 import 'signup_screen.dart';
 import 'dashboard_screen.dart';
+import 'onboarding/welcome_screen.dart';
 
 /// Login screen with mock authentication
 class LoginScreen extends StatefulWidget {
@@ -154,11 +155,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         }
                         
                         await state.login(userEmail: email);
+                        
+                        // Navigate based on onboarding status
                         if (context.mounted) {
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(builder: (_) => const DashboardScreen()),
-                            (_) => false,
-                          );
+                          final hasCompletedOnboarding = state.hasCompletedOnboarding;
+                          if (hasCompletedOnboarding) {
+                            // Returning user - go straight to dashboard
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const DashboardScreen()),
+                              (_) => false,
+                            );
+                          } else {
+                            // First-time user - show onboarding
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                              (_) => false,
+                            );
+                          }
                         }
                       } else {
                         // Show error for invalid credentials

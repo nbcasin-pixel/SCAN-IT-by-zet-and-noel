@@ -7,6 +7,7 @@ import '../services/storage_service.dart';
 class AppState extends ChangeNotifier {
   bool _isLoggedIn = false;
   bool _isInitialized = false;
+  bool _hasCompletedOnboarding = false;
   final List<Expense> _expenses = <Expense>[];
   Map<String, double> _categoryBudgets = <String, double>{
     'Dining': 100.0,
@@ -18,6 +19,7 @@ class AppState extends ChangeNotifier {
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isInitialized => _isInitialized;
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   List<Expense> get expenses => List.unmodifiable(_expenses);
   Map<String, double> get categoryBudgets => Map.unmodifiable(_categoryBudgets);
 
@@ -35,6 +37,9 @@ class AppState extends ChangeNotifier {
     // Load login state
     _isLoggedIn = await StorageService.loadLoginState();
     
+    // Load onboarding status
+    _hasCompletedOnboarding = await StorageService.loadOnboardingStatus();
+    
     _isInitialized = true;
     notifyListeners();
   }
@@ -47,6 +52,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     _isLoggedIn = false;
+    // Don't reset onboarding - it should only show on first app launch
     await StorageService.saveLoginState(false);
     notifyListeners();
   }
@@ -93,6 +99,20 @@ class AppState extends ChangeNotifier {
 
   double get totalBudget {
     return _categoryBudgets.values.fold(0.0, (s, v) => s + v);
+  }
+
+  /// Mark onboarding as completed
+  Future<void> completeOnboarding() async {
+    _hasCompletedOnboarding = true;
+    await StorageService.saveOnboardingStatus(true);
+    notifyListeners();
+  }
+
+  /// Skip onboarding (also marks as completed)
+  Future<void> skipOnboarding() async {
+    _hasCompletedOnboarding = true;
+    await StorageService.saveOnboardingStatus(true);
+    notifyListeners();
   }
 }
 

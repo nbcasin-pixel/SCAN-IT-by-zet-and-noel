@@ -11,6 +11,7 @@ class StorageService {
   static const String _keyRememberMe = 'remember_me';
   static const String _keyRememberedEmail = 'remembered_email';
   static const String _keyRememberedPassword = 'remembered_password';
+  static const String _keyOnboardingCompleted = 'onboarding_completed';
 
   /// Save expenses to local storage
   static Future<void> saveExpenses(List<Expense> expenses) async {
@@ -142,6 +143,18 @@ class StorageService {
   static Future<String?> getRememberedPassword() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyRememberedPassword);
+  }
+
+  /// Save onboarding completion status
+  static Future<void> saveOnboardingStatus(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyOnboardingCompleted, completed);
+  }
+
+  /// Load onboarding completion status
+  static Future<bool> loadOnboardingStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyOnboardingCompleted) ?? false;
   }
 }
 

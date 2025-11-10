@@ -5,11 +5,16 @@ import '../constants/app_colors.dart';
 import '../state/app_state_provider.dart';
 import '../state/app_state.dart';
 import '../services/receipt_scanner_service.dart';
+import '../services/budget_insights_service.dart';
 import '../widgets/scanning_dialog.dart';
+import '../widgets/logout_confirmation_dialog.dart';
+import '../widgets/budget_alert_widget.dart';
+import '../widgets/recommendation_card.dart';
 import 'budget_screen.dart';
 import 'summary_screen.dart';
 import 'review_expense_screen.dart';
 import 'front_screen.dart';
+import 'insights_screen.dart';
 
 /// Dashboard screen - main screen after login
 class DashboardScreen extends StatelessWidget {
@@ -36,154 +41,158 @@ class DashboardScreen extends StatelessWidget {
             icon: const Icon(Icons.bar_chart_rounded),
           ),
           IconButton(
-            tooltip: 'Settings',
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Settings'),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.logout),
-                        title: const Text('Logout'),
-                        onTap: () async {
-                          await state.logout();
-                          if (context.mounted) {
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (_) => const FrontScreen()),
-                              (_) => false,
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              );
+            tooltip: 'Logout',
+            onPressed: () async {
+              final shouldLogout = await LogoutConfirmationDialog.show(context);
+              if (shouldLogout && context.mounted) {
+                await state.logout();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const FrontScreen()),
+                    (_) => false,
+                  );
+                }
+              }
             },
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.logout_rounded),
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    // Stats Cards
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 140,
+                            decoration: BoxDecoration(
+                              color: AppColors.inputBackground,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))
+                              ],
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Total Spent\n₱${state.totalSpent.toStringAsFixed(2)}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Container(
+                            height: 140,
+                            decoration: BoxDecoration(
+                              color: AppColors.inputBackground,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))
+                              ],
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Budget\n₱${state.totalBudget.toStringAsFixed(2)}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    // Budget Insights Section
+                    _BudgetInsightsSection(state: state),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+            // Action Buttons (Fixed at bottom)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
+                  // Gallery button
+                  GestureDetector(
+                    onTap: () => _openGallery(context),
                     child: Container(
-                      height: 140,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
-                        color: AppColors.inputBackground,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
                         boxShadow: const [
-                          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))
+                          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))
                         ],
                       ),
-                      child: Center(
-                        child: Text(
-                          'Total Spent\n₱${state.totalSpent.toStringAsFixed(2)}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                      child: const Icon(Icons.photo_library, color: Colors.white, size: 20),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
+                  // Camera button
+                  GestureDetector(
+                    onTap: () => _scanReceiptWithCamera(context),
                     child: Container(
-                      height: 140,
+                      width: 56,
+                      height: 56,
                       decoration: BoxDecoration(
-                        color: AppColors.inputBackground,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
                         boxShadow: const [
-                          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3))
+                          BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4))
                         ],
                       ),
-                      child: Center(
-                        child: Text(
-                          'Budget\n₱${state.totalBudget.toStringAsFixed(2)}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
+                      child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 28),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // Budget button
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const BudgetScreen()),
+                      );
+                    },
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))
+                        ],
                       ),
+                      child: const Icon(Icons.account_balance_wallet_outlined, color: Colors.white, size: 20),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Gallery button
-                GestureDetector(
-                  onTap: () => _openGallery(context),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))
-                      ],
-                    ),
-                    child: const Icon(Icons.photo_library, color: Colors.white, size: 20),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                // Camera button
-                GestureDetector(
-                  onTap: () => _scanReceiptWithCamera(context),
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4))
-                      ],
-                    ),
-                    child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 28),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                // Budget button
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const BudgetScreen()),
-                    );
-                  },
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))
-                      ],
-                    ),
-                    child: const Icon(Icons.account_balance_wallet_outlined, color: Colors.white, size: 20),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -284,6 +293,90 @@ class DashboardScreen extends StatelessWidget {
         SnackBar(content: Text('Error scanning receipt: $e')),
       );
     }
+  }
+}
+
+/// Budget Insights Section Widget
+class _BudgetInsightsSection extends StatelessWidget {
+  final AppState state;
+
+  const _BudgetInsightsSection({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    // Calculate spent amounts per category
+    final spentByCategory = <String, double>{};
+    for (var category in state.categoryBudgets.keys) {
+      spentByCategory[category] = state.spentInCategory(category);
+    }
+
+    // Get alerts
+    final alerts = BudgetInsightsService.getBudgetAlerts(
+      state.categoryBudgets,
+      spentByCategory,
+    );
+
+    // Get recommendations
+    final recommendations = BudgetInsightsService.generateRecommendations(
+      state.categoryBudgets,
+      spentByCategory,
+      state.expenses,
+    );
+
+    // Show top 3 alerts and top 2 recommendations
+    final topAlerts = alerts.take(3).toList();
+    final topRecommendations = recommendations.take(2).toList();
+
+    if (topAlerts.isEmpty && topRecommendations.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Header
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Budget Insights',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.black,
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InsightsScreen()),
+                );
+              },
+              child: const Text(
+                'View All',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Alerts
+        if (topAlerts.isNotEmpty) ...[
+          ...topAlerts.map((alert) => BudgetAlertWidget(alert: alert)),
+          const SizedBox(height: 8),
+        ],
+        // Recommendations
+        if (topRecommendations.isNotEmpty) ...[
+          ...topRecommendations.map(
+            (rec) => RecommendationCard(recommendation: rec),
+          ),
+        ],
+      ],
+    );
   }
 }
 

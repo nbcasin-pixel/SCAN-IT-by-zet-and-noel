@@ -4,6 +4,7 @@ import '../state/app_state_provider.dart';
 import '../widgets/logo_widgets.dart';
 import 'login_screen.dart';
 import 'dashboard_screen.dart';
+import 'onboarding/welcome_screen.dart';
 
 /// Front/Welcome screen
 class FrontScreen extends StatelessWidget {
@@ -16,9 +17,19 @@ class FrontScreen extends StatelessWidget {
     // Check if user is already logged in
     if (state.isLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
-        );
+        // Check onboarding status before navigating
+        final hasCompletedOnboarding = state.hasCompletedOnboarding;
+        if (hasCompletedOnboarding) {
+          // Returning user - go to dashboard
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          );
+        } else {
+          // First-time user - show onboarding
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+          );
+        }
       });
     }
     
